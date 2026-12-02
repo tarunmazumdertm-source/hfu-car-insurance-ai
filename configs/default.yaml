@@ -1,0 +1,32 @@
+project:
+  name: hfu_car_insurance_sba
+  seed: 42
+
+cardd:
+  root: ${CARDD_ROOT}
+  image_size: 384
+  num_classes: 7
+  class_names:
+    - background
+    - dent
+    - scratch
+    - crack
+    - glass_shatter
+    - lamp_broken
+    - tire_flat
+
+training:
+  architecture: unet
+  batch_size: 2
+  epochs: 20
+  learning_rate: 0.0003
+  num_workers: 0
+
+routing:
+  auto_accept_enabled: false
+  require_image_quality_pass: true
+  require_damage_supported: true
+  require_text_extraction: true
+  require_image_text_match: true
+  require_calibrated_confidence: true
+  require_simulated_policy_pass: true
