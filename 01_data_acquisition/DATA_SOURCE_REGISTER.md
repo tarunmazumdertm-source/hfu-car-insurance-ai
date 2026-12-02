@@ -1,9 +1,11 @@
 # Data source register
 
-| Dataset/source | Purpose | Permission/licence status | Version/date | Storage location | Notes |
-|---|---|---|---|---|---|
-| CarDD | Vehicle damage images, boxes and masks | Confirm permission before download or redistribution | To be recorded | Approved Google Drive + primary local SSD | Academic research use only as described in the project proposal; verify exact terms |
-| Synthetic German claim descriptions | Text understanding and image-text matching | Team-generated | To be recorded | Shared Drive backup; generated locally | Keep train/validation/test templates separated |
-| Simulated policy rules | Prototype routing logic | Team-generated | To be recorded | GitHub configuration files | Not real insurance policy advice or approval |
+| Source | Content | Use | Access/licence | Current status |
+|---|---|---|---|---|
+| CarDD | Vehicle damage images, COCO boxes/polygon masks, six damage categories, accompanying metadata files | Visual segmentation and instance detection | Prior consent required; no sharing with third parties without written authorisation | Permission/download to be confirmed |
+| Synthetic German claims | Team-generated controlled text templates | Code-path testing, controlled damage-type matching, GBERT NER prototype | Team-generated; label as synthetic | Script included |
+| Manually annotated German claims | Human-labelled tokens/fields from an approved source | Reliable GBERT evaluation | Source and consent must be recorded | Not yet available |
+| Verified severity annotations | Expert-defined visual severity labels | EfficientNet-B0 | Source/protocol must be recorded | Not yet audited |
+| Simulated policy rules | Prototype rules | Demo routing only | Team-generated | Prototype default is fail-closed |
 
-Update this register before adding a new data source.
+For every future source, record owner, version, date received, permission, licence, storage location, checksum, annotation schema and approved users. Do not copy data or model weights into GitHub unless the governing permission expressly allows it.

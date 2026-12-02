@@ -1,33 +1,31 @@
-# Python
 __pycache__/
 *.py[cod]
 *.egg-info/
-.ipynb_checkpoints/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
-
-# Environments and local settings
+.ipynb_checkpoints/
 .venv/
 venv/
 env/
 .env
 .env.*
 !.env.example
-
-# macOS and editor files
 .DS_Store
 .vscode/
 .idea/
 
-# Data: keep all dataset copies out of Git
+# Data and annotations must stay outside Git unless licence explicitly permits it
 /data/raw/**
 /data/interim/**
 /data/processed/**
-/data/synthetic/generated/**
+/data/manifests/**
+/data/annotations/**
+/data/synthetic/**
+!/data/synthetic/.gitkeep
 !/data/**/.gitkeep
 
-# Model weights and exported binaries
+# Model weights and tracking output
 /models/checkpoints/**
 /models/exported/**
 *.pt
@@ -35,12 +33,6 @@ env/
 *.ckpt
 *.onnx
 *.safetensors
-
-# Experiment tracking and local logs
 mlruns/
 mlartifacts/
 *.log
-
-# Temporary outputs
-*.tmp
-*.swp
