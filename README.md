@@ -1,304 +1,335 @@
-# HFU Car Insurance AI — CarDD Project v2
+# HFU University Project: Explainable Multimodal AI for Car Insurance Claim Assessment
 
-**Project:** Explainable Multimodal Deep Learning for Automated Car Insurance Claim Assessment
+**Project type:** University deep learning project  
+**Project status:** Version 1 — project foundation and first technical prototype  
+**Milestone date:** 2 December 2026
 
-**Purpose:** Research prototype linking vehicle-damage photographs to German claim descriptions.
+> **Live application:** [https://hfu-car-insurance-ai.streamlit.app/](https://hfu-car-insurance-ai.streamlit.app/)  
+> **GitHub repository:** [https://github.com/tarunmazumdertm-source/hfu-car-insurance-ai](https://github.com/tarunmazumdertm-source/hfu-car-insurance-ai)
 
-This is a modular replacement for the earlier all-in-one synthetic notebook. It contains working software components, training entry points and tests. It does **not** contain the CarDD dataset or claim any trained performance on CarDD.
+---
 
-## Where to start
+## 1. Project overview
 
-- Guided notebook: `notebooks/Car_Insurance_CarDD_Project.ipynb`
-- Main user interface: `app.py`
-- Full setup and training commands: this README
-- CarDD permission email draft: `01_data_acquisition/CARDD_PERMISSION_REQUEST_TEMPLATE.md`
-- Code/test verification limits: `BUILD_VERIFICATION.md`
+The project aims to develop an **explainable multimodal AI prototype that supports the preliminary assessment of vehicle damage for motor insurance claims**.
 
-## What is included
+The prototype combines two types of evidence:
 
-- CarDD COCO annotation inspector and dataset reader for local, permissioned data.
-- Image-level manifest creation with exact-duplicate hash grouping.
-- Multi-class U-Net and TorchVision DeepLabV3+ segmentation models and training script.
-- TorchVision Mask R-CNN instance-segmentation model and training script.
-- EfficientNet-B0 model definition for a separately verified severity label table.
-- Pretrained German BERT token-classification model and fine-tuning script.
-- Feature-concatenation and cross-attention fusion model definitions.
-- A conservative claim-routing rule engine that defaults to human review.
-- Streamlit demo that runs without CarDD or trained model weights.
-- Unit tests and step-by-step data/deployment documentation.
+1. **Vehicle photographs** showing visible damage.
+2. **German accident or claim descriptions** supplied as text.
 
-## Read this before downloading or sharing CarDD
+The computer vision part is intended to identify and locate visible vehicle damage. The natural language processing (NLP) part is intended to extract structured information from German claim descriptions. A multimodal component will compare the visual evidence with the text evidence and provide an understandable assessment summary.
 
-CarDD is **not included** and this project does not automatically download it. The official website requires the licensing form and prior consent. The licence says the dataset cannot be transferred or distributed to third parties without prior authorization. Get written approval that explicitly covers each person who will access the files, any shared Drive location, cloud processing, and any distribution of trained weights or derived material. Do not put CarDD images, annotations, screenshots, or checkpoints in GitHub or Streamlit Cloud unless the permission expressly allows it.
+The intended result is a decision-support prototype that can help a human reviewer organise claim information, see where the evidence agrees or differs, and identify cases that need further review.
 
-- Official dataset page: https://cardd-ustc.github.io/
-- Licence: https://cardd-ustc.github.io/docs/CarDD_license.pdf
-- Contact: wangxk0624@mail.ustc.edu.cn
+### Project objectives
 
-## Local data is recommended for training
+- Detect and segment visible vehicle damage in photographs.
+- Identify damage categories such as dent, scratch, crack, glass shatter, lamp broken and tire flat.
+- Explore visual damage-severity classification. Severity labels are research categories and are **not repair-cost estimates**.
+- Extract relevant details from German claim descriptions, such as damage type, vehicle part and side, where those details are present.
+- Compare image evidence with the information extracted from the claim description.
+- Explore feature-concatenation and cross-attention approaches for multimodal fusion.
+- Provide explainability outputs, such as image-region and text-token attributions, to support human understanding.
+- Demonstrate a simple end-to-end workflow in a browser-based application.
 
-CarDD contains high-resolution images. For repeated epochs, local SSD storage is usually faster and more reliable than reading image files over a network. Download the dataset once after permission. Keep the original data outside GitHub. Set `CARDD_ROOT` to the local extracted dataset folder.
+### Intended users and use
 
-This project does **not** implement online streaming. The official download is gated by a licensing request. For repeated training epochs, a permissioned local copy is simpler and avoids repeated network transfers. The Streamlit Cloud demo receives an image uploaded by the viewer and does not access your Mac's local dataset.
+The intended user is a claims reviewer or an academic demonstrator. The prototype is for research and learning. It is not an operational insurance system and does not make binding insurance decisions.
 
-## Hardware and software
+### Scope and limitations
 
-Recommended local environment: Python 3.12, PyTorch and TorchVision with Apple MPS on an Apple Silicon Mac. Start with image size 384 and batch size 2–4. MPS supports many operations but not every operation. The project selects MPS automatically on Apple Silicon; if a specific operation fails on MPS, rerun with `CAR_INSURANCE_DEVICE=cpu` for a CPU run. Mask R-CNN and full multi-model training may need cloud NVIDIA GPU time. Streamlit Community Cloud is for app hosting, not model training.
+The project does **not** make real decisions about policy coverage, liability, fraud, claim acceptance or rejection, repair cost, or payment. Any routing or business rules in the demonstration are simulated. Uncertain, incomplete or mismatched evidence should be presented for human review rather than treated as an automatic decision.
 
-## 1. Set up the environment on your Mac
+---
 
-From the repository root:
+## 2. Live demo and source code
+
+| Resource | Link | Purpose |
+|---|---|---|
+| **Live Streamlit application** | [Open the demo](https://hfu-car-insurance-ai.streamlit.app/) | Browser-based demonstration of the current prototype. |
+| **GitHub repository** | [Open the repository](https://github.com/tarunmazumdertm-source/hfu-car-insurance-ai) | Source code, documentation, tests and project history. |
+| **Project documentation** | [`12_documentation/`](12_documentation/) | Architecture and technical notes. |
+| **Data and licence notes** | [`DATA_LICENSE_AND_ACCESS.md`](DATA_LICENSE_AND_ACCESS.md) | Dataset access and handling guidance. |
+
+The Streamlit application is a demonstration interface. A live interface does not mean that every proposed model has been trained, integrated and validated. Please see the implementation status in Section 6.
+
+---
+
+## 3. End-to-end project workflow
+
+The intended system follows this workflow:
+
+```mermaid
+flowchart TD
+    A[Vehicle photograph] --> B[Image quality checks]
+    B --> C[Computer vision models]
+    C --> D[Damage regions and visual categories]
+    E[German claim description] --> F[Text preprocessing]
+    F --> G[German BERT information extraction]
+    D --> H[Multimodal evidence comparison]
+    G --> H
+    H --> I[Explainable assessment summary]
+    I --> J[Simulated decision-support routing]
+    J --> K[Human review where needed]
+```
+
+### Main technical components
+
+| Component | Planned approach | Purpose |
+|---|---|---|
+| Image quality | Image-quality checks | Identify images that may be too blurred, dark or unsuitable for analysis. |
+| Damage segmentation | U-Net and DeepLabV3+ | Locate damage regions at pixel level. |
+| Instance detection and segmentation | Mask R-CNN | Detect separate damage instances and their regions. |
+| Visual severity | EfficientNet-B0 | Explore damage-size/severity labels; not repair-cost prediction. |
+| German NLP | German BERT (`deepset/gbert-base`) | Extract structured information from German claim descriptions. |
+| Multimodal fusion | Feature concatenation and cross-attention | Compare and combine information from the image and text pathways. |
+| Explainability | Grad-CAM-style image attribution and text occlusion/attribution | Show which image regions or text tokens influence a model output. |
+| Decision support | Simulated rules and confidence-aware routing | Present a review recommendation; not an automated insurance decision. |
+| Application | Streamlit | Provide a simple browser-based demonstration. |
+
+---
+
+## 4. Dataset and data preparation
+
+### CarDD dataset
+
+The computer vision work uses the **Car Damage Detection (CarDD)** dataset in COCO format. The local dataset inspected for Version 1 contains:
+
+| Split | Images | Annotations |
+|---|---:|---:|
+| Training | 2,816 | 6,211 |
+| Validation | 810 | 1,744 |
+| Test | 374 | 785 |
+| **Total** | **4,000** | **8,740** |
+
+The six damage categories are:
+
+- Dent
+- Scratch
+- Crack
+- Glass shatter
+- Lamp broken
+- Tire flat
+
+The original train, validation and test splits are preserved. The manifest checks found no exact duplicate images across the three splits and no unresolved image paths in the inspected COCO annotations. Near-duplicate review is a separate task and is not claimed to be complete.
+
+### German claim descriptions
+
+CarDD provides vehicle images and visual damage annotations; it does not provide the German insurance narratives or policy records required for the proposed NLP and multimodal work. German claim descriptions and matched/mismatched image-text examples are therefore planned as **synthetic research examples**. They must be identified as synthetic and must not be presented as real customer claims.
+
+### Data handling
+
+CarDD is not included in this repository. Users must obtain the dataset directly from its official source and comply with the applicable licence and permission terms. Do not upload CarDD images, annotations, derived files, screenshots or trained weights to GitHub, Streamlit Cloud or another shared service unless the relevant written permission expressly allows that use.
+
+- Official dataset page: [https://cardd-ustc.github.io/](https://cardd-ustc.github.io/)
+- Dataset licence: [https://cardd-ustc.github.io/docs/CarDD_license.pdf](https://cardd-ustc.github.io/docs/CarDD_license.pdf)
+
+The repository `.gitignore` excludes local raw data, manifests, generated annotations and model checkpoints. Keep these files local unless their distribution is specifically permitted.
+
+---
+
+## 5. Team responsibility matrix
+
+The following matrix records the agreed working division for the four-person team. Model owners are responsible for developing and reporting their workstream. Integration, cross-workstream testing and the final demonstration are collaborative activities.
+
+| Workstream | Tarun | Sesha | Mohammad | Kavya | Main deliverable |
+|---|---|---|---|---|---|
+| Project coordination and system architecture | **Lead / Integrate** | Consult | Consult | Consult | Scope, architecture, milestones and integration plan |
+| Dataset access, data governance and shared data pipeline | **Lead** | Support / review | Support / review | Support / review | Dataset register, COCO reader, manifests and data-quality checks |
+| U-Net and DeepLabV3+ segmentation | Integrate | **Lead** | Consult | Consult | Segmentation models, training and evaluation results |
+| Segmentation explainability | Integrate | **Lead** | Consult | Consult | Image-region explanations and segmentation analysis |
+| Mask R-CNN instance detection/segmentation | Integrate | Consult | **Lead** | Consult | Damage-instance detections and masks |
+| EfficientNet-B0 visual severity | Integrate | Consult | **Lead** | Consult | Severity-classification experiments and evaluation |
+| German text preprocessing and GBERT | Integrate | Consult | Consult | **Lead** | German text pipeline and structured claim information |
+| Image-text feature concatenation and cross-attention | **System integration** | Consult | Consult | **Lead** | Multimodal fusion experiments and comparison |
+| Decision-support workflow and Streamlit application | **Lead** | Support / test | Support / test | Support / test | Demonstration workflow, evidence comparison and review routing |
+| MLOps, experiment tracking and repository integration | **Lead** | Record model runs | Record model runs | Record model runs | Reproducible experiments, Git workflow and integrated code |
+| Final evaluation, documentation and presentation | **Coordinate** | Report segmentation results | Report detection/severity results | Report NLP/fusion results | Combined evaluation, limitations and final presentation |
+
+**Team working principle:** Each workstream owner develops and documents the assigned component. The team reviews interfaces, tests integration and contributes to the final evaluation. The matrix describes responsibility allocation; it does not imply that every model has already been trained or completed.
+
+---
+
+## 6. Version 1 milestone — 2 December 2026
+
+Version 1 establishes the project's shared codebase, data-preparation foundation, initial segmentation experiments and demonstration application.
+
+### Completed in this milestone
+
+- Established the modular Python project structure and source package.
+- Added model definitions, training entry points and supporting scripts for the planned computer vision, NLP, fusion and decision-support components.
+- Inspected the local CarDD COCO dataset: 4,000 images and 8,740 annotations across the original splits.
+- Created and validated dataset manifests while preserving the original train/validation/test separation.
+- Implemented and tested the CarDD semantic data loader and aspect-ratio-preserving image/mask preparation.
+- Verified a U-Net forward/backward training step using Apple MPS on an Apple M1 Mac.
+- Ran initial U-Net pilot experiments on real CarDD images.
+- Added automated tests for data loading, model components, pipeline behaviour, calibration and loss functions.
+- Added the Streamlit application and project setup/deployment documentation.
+- Committed Version 1 to Git and integrated commit `b1c4e5f` into the shared `develop` branch.
+
+### Verification results
+
+| Check | Version 1 result |
+|---|---|
+| CarDD image files referenced by the inspected COCO splits | No unresolved paths |
+| Original split counts | 2,816 train / 810 validation / 374 test |
+| Total COCO annotations | 8,740 |
+| Python compilation | Passed |
+| Automated unit tests | **21 passed** |
+| Apple MPS basic U-Net training step | Passed |
+| U-Net class-weighted pilot | Completed; still experimental |
+
+### Initial U-Net pilot result and limitation
+
+A small class-weighted U-Net experiment used 128 training images and 96 validation images for five epochs at 256 × 256 resolution. The best validation result recorded was:
+
+| Metric | Result |
+|---|---:|
+| Validation Dice | 0.0194 |
+| Validation IoU | 0.0103 |
+
+The diagnostic showed that the model predicted very little damage and struggled to learn most damage categories. This is a **low-performing experimental baseline**, not a successful damage-assessment model. The result is recorded transparently so that Version 2 can focus on the data pipeline, mask handling, loss behaviour, training strategy and validation methodology.
+
+The test split has not been used for model selection or repeated tuning. Final test evaluation should happen only after the model and training approach are fixed.
+
+---
+
+## 7. Total project plan
+
+The project will progress through the following stages. Version 1 establishes the foundation; the remaining stages complete and validate the full multimodal prototype.
+
+| Phase | Main activities | Expected output | Status at Version 1 |
+|---|---|---|---|
+| 1. Project definition and architecture | Define use case, scope, system architecture, team roles and evaluation questions | Approved project scope and architecture | Foundation established |
+| 2. Dataset and governance | Obtain permission, inspect CarDD, document sources and access limits | Dataset register and compliant local dataset access | Local dataset inspected; handling documented |
+| 3. Data preparation | COCO reader, quality checks, masks, manifests, split integrity and preprocessing | Reusable image/mask data pipeline | Implemented and tested |
+| 4. Computer vision | Train and compare U-Net, DeepLabV3+ and Mask R-CNN; develop EfficientNet-B0 severity experiments | Validated visual damage models | Components available; U-Net pilot is low-performing; remaining experiments continue |
+| 5. German NLP | Prepare synthetic German descriptions, define labels and train/evaluate GBERT extraction | Structured claim-text extraction | Code components and scripts prepared; model validation remains |
+| 6. Multimodal fusion | Build image/text interfaces; compare concatenation with cross-attention | Image-text evidence comparison | Model components prepared; end-to-end validation remains |
+| 7. Explainability and calibration | Image attribution, text attribution, calibration and explanation checks | Interpretable model outputs with measured limits | Utilities prepared; full model-level evaluation remains |
+| 8. Decision-support workflow | Combine image quality, visual/text match, confidence and simulated rules | Human-review-oriented assessment summary | Prototype logic prepared; integration and evaluation remain |
+| 9. Application and deployment | Integrate components into Streamlit and prepare accessible demonstration | Browser-based prototype | Streamlit demo available; model integration continues |
+| 10. Final evaluation and handover | Freeze model choices, evaluate once on the held-out test split, document findings and prepare presentation | Final report, reproducible code and demonstration | Planned |
+
+### Proposed focused development sprint
+
+A 30-day focused development sprint was proposed for **15 December 2026 to 15 January 2027**. The intended focus is to complete the data/model baseline, improve and compare visual models, build the text and fusion proof of concept, integrate the application and prepare evaluation evidence. The detailed sequence can be adjusted to the university's submission and supervision schedule.
+
+---
+
+## 8. Repository structure
+
+```text
+hfu-car-insurance-ai/
+├── 00_project_management/       # Planning and team coordination
+├── 01_data_acquisition/         # Data sources and permission documentation
+├── 02_data_dictionary_quality/  # Data definitions and quality material
+├── 03_data_preparation/         # Preparation workstream documentation
+├── 04_exploratory_analysis/     # Exploratory analysis material
+├── 05_model_development/        # Model development documentation
+├── 06_model_evaluation/         # Evaluation documentation
+├── 07_xai_explainability/       # Explainability documentation
+├── 08_decision_engine/          # Decision-support documentation
+├── 09_mlops/                    # Experiment and MLOps documentation
+├── 10_application/              # Application documentation
+├── 11_deployment/               # Deployment material
+├── 12_documentation/            # Architecture and technical documents
+├── configs/                     # Project configuration
+├── notebooks/                   # Guided project notebook
+├── scripts/                     # Inspection, preparation and training scripts
+├── src/car_insurance_sba/       # Reusable Python package
+├── tests/                       # Automated tests
+├── data/                        # Local data folders; contents are ignored by Git
+└── models/                      # Local checkpoints; weights are ignored by Git
+```
+
+---
+
+## 9. Local setup
+
+### Requirements
+
+- Python 3.12
+- Conda or another Python environment manager
+- For model training: PyTorch and the packages listed in `requirements-training.txt`
+- For the lightweight Streamlit demo: the packages listed in `requirements.txt`
+
+### Create the environment
 
 ```bash
+conda create -n car_insurance_ai python=3.12 -y
 conda activate car_insurance_ai
-python --version
 python -m pip install --upgrade pip
+```
+
+### Install training and development dependencies
+
+```bash
 python -m pip install -r requirements-training.txt
 python -m pip install -e . --no-deps
 ```
 
-Confirm PyTorch and MPS:
-
-```bash
-python - <<'PY'
-import torch, torchvision
-print('torch:', torch.__version__)
-print('torchvision:', torchvision.__version__)
-print('MPS built:', torch.backends.mps.is_built())
-print('MPS available:', torch.backends.mps.is_available())
-PY
-```
-
-If an operation is not supported on MPS, choose CPU explicitly for that run:
-
-```bash
-CAR_INSURANCE_DEVICE=cpu python scripts/train_segmentation.py --help
-```
-
-## 2. Obtain and inspect CarDD
-
-1. Open the official CarDD website and download the licensing form.
-2. Complete it and email it to the contact listed by the authors.
-3. Wait for the permission and download instructions.
-4. Check whether permission covers your own work, team access, shared storage, cloud inference, and model artefact sharing.
-5. Extract the authorised copy locally. Do not change the original annotation files.
-
-Set the root path in your terminal (change it to your actual extracted folder):
-
-```bash
-export CARDD_ROOT="$HOME/datasets/CarDD"
-```
-
-Inspect the extracted structure and find the COCO JSON file(s):
-
-```bash
-find "$CARDD_ROOT" -type f \( -name '*.json' -o -name '*.xlsx' -o -name '*.xls' \) | sort
-python scripts/inspect_cardd.py --root "$CARDD_ROOT"
-```
-
-The script reports discovered JSON files, categories, image counts, annotation counts, missing image paths and the first few image records. It does not infer a folder name or silently download anything.
-
-## 3. Create an image-level manifest
-
-If the download includes one COCO annotation JSON (the script also writes a merged copy to `data/manifests/cardd_merged_annotations.json`):
-
-```bash
-python scripts/create_manifest.py \
-  --annotations "$CARDD_ROOT/annotations/instances_default.json" \
-  --images-dir "$CARDD_ROOT/images" \
-  --output data/manifests/cardd_manifest.csv
-```
-
-Replace the annotation and image paths with the actual paths reported by the inspection script.
-
-If the release includes separate official train/validation/test annotation JSON files, preserve those splits rather than creating new random splits:
-
-```bash
-python scripts/create_manifest.py \
-  --train-json "$CARDD_ROOT/annotations/train.json" \
-  --val-json "$CARDD_ROOT/annotations/val.json" \
-  --test-json "$CARDD_ROOT/annotations/test.json" \
-  --images-dir "$CARDD_ROOT/images" \
-  --output data/manifests/cardd_manifest.csv \
-  --merged-json data/manifests/cardd_merged_annotations.json
-```
-
-Use the actual filenames in your download. The generated random split requires at least five unique image groups. Exact duplicate images across different official splits cause the script to stop for manual review instead of silently leaking them across splits. Near duplicates still require a visual or perceptual-hash audit. Keep the source split if it is documented in your downloaded release and paper.
-
-## 4. Train the first real segmentation baseline
-
-Start with U-Net. This gives you a manageable first real-data task on the M1.
-
-```bash
-python scripts/train_segmentation.py \
-  --annotations data/manifests/cardd_merged_annotations.json \
-  --images-dir "$CARDD_ROOT/images" \
-  --manifest data/manifests/cardd_manifest.csv \
-  --architecture unet \
-  --image-size 384 \
-  --batch-size 2 \
-  --epochs 20 \
-  --output models/checkpoints/unet_cardd.pt
-```
-
-Run DeepLabV3+ only after the data pipeline and U-Net run correctly:
-
-```bash
-python scripts/train_segmentation.py \
-  --annotations data/manifests/cardd_merged_annotations.json \
-  --images-dir "$CARDD_ROOT/images" \
-  --manifest data/manifests/cardd_manifest.csv \
-  --architecture deeplabv3plus \
-  --pretrained-backbone \
-  --image-size 384 \
-  --batch-size 2 \
-  --epochs 20 \
-  --output models/checkpoints/deeplabv3plus_cardd.pt
-```
-
-These are example commands. Use the actual paths, inspect training/validation behaviour and set the epoch count after a pilot run. The script saves the best checkpoint by validation Dice and prints held-out metrics only for the test split.
-
-## 5. Prepare the other labels before training those models
-
-### Mask R-CNN
-
-The CarDD reader converts COCO polygon masks and bounding boxes into TorchVision's instance-target format. Train with:
-
-```bash
-python scripts/train_maskrcnn.py \
-  --annotations data/manifests/cardd_merged_annotations.json \
-  --images-dir "$CARDD_ROOT/images" \
-  --manifest data/manifests/cardd_manifest.csv \
-  --epochs 10 \
-  --pretrained \
-  --output models/checkpoints/maskrcnn_cardd.pt
-```
-
-A successful training loop is not a performance result. Run a proper held-out COCO mAP evaluation before reporting detection performance. Include `--pretrained` for COCO transfer learning; omit it if the weight download is unavailable or you need a scratch baseline. RLE annotations require `pycocotools`; polygon annotations are handled directly.
-
-### EfficientNet-B0
-
-The model definition is included. Before training, inspect the dataset's accompanying spreadsheet and documentation. Do not assume that object size is a real damage-severity label. Create a verified CSV with columns `image_path,label,split` where `label` is an expert-defined visual severity class and `split` is train, val or test. If the official metadata does not support this, annotate a small subset with a documented protocol or remove severity classification from the evaluated scope. Damage extent is not repair cost.
-
-### German BERT
-
-The proposal uses token classification. `seqeval` reports entity-level precision, recall and F1 rather than only token accuracy. The small synthetic generator creates example BIO-tagged data to check the code path. It is not enough for a credible generalisation claim; expand and independently review the corpus, and keep held-out writing styles unseen. Run: `python scripts/generate_synthetic_ner.py`. The generated files are at `data/synthetic/ner/`. The included 10 examples only test code flow; expand and independently review the corpus before making performance claims. A JSONL record uses word-level tokens and BIO tags, for example:
-
-```json
-{"tokens":["Die","linke","Tür","wurde","zerkratzt","."],"tags":["O","B-SIDE","B-PART","O","B-DAMAGE","O"]}
-```
-
-Create separate training, validation and test records. Keep sentence templates or paraphrase families out of the test set. Then run:
-
-```bash
-python scripts/train_gbert_ner.py \
-  --train-jsonl data/synthetic/ner/train.jsonl \
-  --validation-jsonl data/synthetic/ner/val.jsonl \
-  --test-jsonl data/synthetic/ner/test.jsonl \
-  --output models/checkpoints/gbert_claim_ner
-```
-
-The script downloads `deepset/gbert-base` from Hugging Face when required. For an offline run, download/cache the model first and use `--model-name-or-path` with the local cache path.
-
-### Synthetic matched/mismatched image-text pairs
-
-After creating the manifest and merged annotation JSON, generate carefully labelled synthetic pairs for a development experiment:
-
-```bash
-python scripts/generate_claim_pairs.py \
-  --annotations data/manifests/cardd_merged_annotations.json \
-  --manifest data/manifests/cardd_manifest.csv \
-  --output-dir data/synthetic/claim_pairs
-```
-
-Train the fusion comparison:
-
-```bash
-python scripts/train_fusion.py \
-  --train-jsonl data/synthetic/claim_pairs/train.jsonl \
-  --validation-jsonl data/synthetic/claim_pairs/val.jsonl \
-  --test-jsonl data/synthetic/claim_pairs/test.jsonl \
-  --images-dir "$CARDD_ROOT/images" \
-  --fusion cross_attention \
-  --output models/checkpoints/fusion_cross_attention.pt
-```
-
-The generator creates synthetic damage-type descriptions only. It does not invent a vehicle part or side label. The data are synthetic and the results must be reported as a controlled proof of concept, not real German customer-claim performance.
-
-### Generate GBERT NER annotation files
-
-The pair generator also creates `ner_train.jsonl`, `ner_val.jsonl` and `ner_test.jsonl`. Inspect these files and the generated token tags before training. Only damage-type tags are generated; part and side tags require genuine annotations.
-
-```bash
-python scripts/train_gbert_ner.py \
-  --train-jsonl data/synthetic/ner/train.jsonl \
-  --validation-jsonl data/synthetic/ner/val.jsonl \
-  --test-jsonl data/synthetic/ner/test.jsonl
-```
-
-## 6. Run the Streamlit prototype
-
-The app works without model weights. It uses a clearly labelled text-rule baseline and asks the user to select a visual damage label manually. Manual visual labels are never treated as automated evidence; routing defaults to human review.
-
-```bash
-streamlit run app.py
-```
-
-To use trained segmentation, GBERT NER or fusion checkpoints locally:
-
-```bash
-export SEGMENTATION_CHECKPOINT="models/checkpoints/unet_cardd.pt"
-export SEGMENTATION_ARCH="unet"
-export GBERT_CHECKPOINT="models/checkpoints/gbert_claim_ner"
-export FUSION_CHECKPOINT="models/checkpoints/fusion_cross_attention.pt"
-export FUSION_CALIBRATION="models/checkpoints/fusion_temperature.json"
-streamlit run app.py
-```
-
-The app can load local segmentation, GBERT NER and fusion checkpoints through `SEGMENTATION_CHECKPOINT`, `GBERT_CHECKPOINT` and `FUSION_CHECKPOINT`. The fusion raw softmax score is uncalibrated. Fit temperature scaling using validation data only with `scripts/calibrate_fusion.py`, inspect ECE and Brier before/after, then evaluate once on the untouched test split. Do not claim calibration improved unless the held-out evidence supports it. Automatic acceptance remains disabled by default and the app always routes to human review.
-
-## 7. Calibration
-
-After training a fusion model, fit a temperature on the validation split only:
-
-```bash
-python scripts/calibrate_fusion.py \
-  --validation-jsonl data/synthetic/claim_pairs/val.jsonl \
-  --images-dir "$CARDD_ROOT/images" \
-  --checkpoint models/checkpoints/fusion_cross_attention.pt \
-  --output models/checkpoints/fusion_temperature.json
-```
-
-This produces validation ECE and Brier scores before and after scaling. Do not use the test split to select the temperature or decision threshold. The file can be loaded by the local app through `FUSION_CALIBRATION`; do not label it representative real-world calibration when it was fitted on synthetic pairs. A calibrated score alone does not make an auto-accept policy safe.
-
-## 8. Experiment tracking with MLflow
-
-The segmentation training script logs parameters, epoch metrics and the selected checkpoint to local MLflow when MLflow is installed.
-
-```bash
-mlflow ui --backend-store-uri ./mlruns --host 127.0.0.1 --port 5000
-```
-
-Open `http://127.0.0.1:5000` in your browser. The MLflow store and checkpoints remain local and are ignored by Git.
-
-## 9. Test the project
-
-```bash
-python -m pytest -q
-```
-
-Run static compile checks:
+### Run the tests
 
 ```bash
 python -m compileall -q src scripts app.py
+python -m pytest -q
 ```
 
-## 10. Repository and deployment rules
+### Run the Streamlit application locally
 
-- GitHub contains source code, configuration, tests and documentation only.
-- Do not commit raw/processed CarDD, annotation JSON files, private claim data, model checkpoints, or credentials.
-- Streamlit Community Cloud deploys the GitHub app code. It does not see your Mac's local dataset or checkpoints.
-- For a safe cloud demo, use the app's manual visual label and rule-based text baseline. To deploy trained weights or use real CarDD images in the cloud, get explicit licence permission first and plan secure storage separately.
-- Use the root `requirements.txt` for Streamlit Cloud. Use `requirements-training.txt` only on the local training machine.
+```bash
+python -m pip install -r requirements.txt
+streamlit run app.py
+```
 
-For a local container demo, run `docker build -t hfu-car-insurance-demo .` and `docker run --rm -p 8501:8501 hfu-car-insurance-demo`. This image contains only the light app dependencies and no CarDD or checkpoints. See `DATA_LICENSE_AND_ACCESS.md`, `DATA_SCHEMA.md` and `STREAMLIT_DEPLOYMENT.md` before publishing.
+The hosted application is available at [hfu-car-insurance-ai.streamlit.app](https://hfu-car-insurance-ai.streamlit.app/).
+
+### Use the local CarDD dataset for model work
+
+Obtain CarDD separately and extract it to a local folder. Do not commit the dataset to Git. For the folder layout used during Version 1:
+
+```bash
+export CARDD_ROOT="$PWD/data/raw/cardd/CarDD_COCO"
+python scripts/inspect_cardd.py --root "$CARDD_ROOT"
+```
+
+Training scripts require local dataset paths and a prepared manifest. See the script help and the data documentation before running training. Use the original train and validation splits during development. Do not use the test split until final model selection is complete.
+
+---
+
+## 10. Reproducibility and version control
+
+- Work on feature branches and merge reviewed work into `develop`.
+- Use `main` for the integrated version intended for general access and demonstration.
+- Keep raw datasets, generated manifests, annotations and trained weights outside Git unless their distribution is explicitly permitted.
+- Record training settings, random seeds, model checkpoints and evaluation metrics locally or in an approved experiment-tracking location.
+- Keep synthetic claim descriptions clearly identified as synthetic.
+- Report negative or low-performing model results as well as improvements.
+
+---
+
+## 11. Expected final deliverables
+
+1. Documented and reproducible CarDD image/mask data pipeline.
+2. Trained and evaluated visual damage models with per-class segmentation/detection metrics.
+3. German claim-text extraction pipeline and evaluation results.
+4. Multimodal image-text comparison using baseline concatenation and cross-attention approaches.
+5. Explainability results for image and text evidence.
+6. A simulated, human-review-oriented decision-support workflow.
+7. Streamlit application for the end-to-end demonstration.
+8. Technical documentation, experiment records, final report and presentation.
+
+---
+
+## 12. Disclaimer
+
+This is a university research prototype. It is intended for academic experimentation and demonstration only. It is not validated for real insurance operations and must not be used to approve or reject claims, determine coverage or liability, detect fraud, estimate repair costs, or make decisions affecting customers. Any simulated rules and recommendations are for demonstration and must remain subject to human review.
+
+---
+
+## Contact and project links
+
+- **Live demo:** [https://hfu-car-insurance-ai.streamlit.app/](https://hfu-car-insurance-ai.streamlit.app/)
+- **GitHub:** [https://github.com/tarunmazumdertm-source/hfu-car-insurance-ai](https://github.com/tarunmazumdertm-source/hfu-car-insurance-ai)
