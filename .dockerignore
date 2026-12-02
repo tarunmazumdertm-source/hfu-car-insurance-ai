@@ -1,0 +1,14 @@
+.git
+.venv
+__pycache__
+.pytest_cache
+.DS_Store
+data/raw
+data/interim
+data/processed
+data/manifests
+data/annotations
+models/checkpoints
+models/exported
+mlruns
+mlartifacts

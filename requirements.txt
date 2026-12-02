@@ -1,0 +1,3 @@
+# Lightweight Streamlit Community Cloud dependencies only.
+streamlit==1.67.0
+Pillow>=11.0,<14
